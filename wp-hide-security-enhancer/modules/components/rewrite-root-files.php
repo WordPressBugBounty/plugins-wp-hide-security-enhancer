@@ -550,32 +550,90 @@
             */
             function domain_get_ip()
                 {
-                    $local_ip  =   get_site_transient( 'wphide-local-ip' );
-                    if ( empty ( $local_ip ) )
-                        $local_ip   =   FALSE;
-                    
-                    if ( $local_ip !== FALSE )
+                    $transient_key = 'wphide-local-ips';
+
+                    $local_ips = get_site_transient( $transient_key );
+
+                    // Resolve the domain only when the transient is unavailable.
+                    if ( $local_ips === FALSE )
                         {
-                            $local_ip   =   apply_filters( 'wph/components/block_wp_cron_php/local_ips', (array)$local_ip );
-                            return (array)$local_ip;
+                            $local_ips = array();
+
+                            $site_domain_parsed = parse_url( home_url() );
+
+                            if (
+                                is_array( $site_domain_parsed ) &&
+                                ! empty( $site_domain_parsed['host'] )
+                            )
+                            {
+                                $host = trim( $site_domain_parsed['host'], '[]' );
+
+                                // Handle IP literals directly, including IPv6.
+                                if ( filter_var( $host, FILTER_VALIDATE_IP ) !== FALSE )
+                                {
+                                    $local_ips[] = $host;
+                                }
+                                else
+                                {
+                                    // Resolve hostname (IPv4).
+                                    $local_ip = gethostbyname( $host );
+
+                                    if (
+                                        $local_ip !== $host &&
+                                        filter_var( $local_ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) !== FALSE
+                                    )
+                                    {
+                                        $local_ips[] = $local_ip;
+                                    }
+                                }
+                            }
+
+                            // Cache only the original DNS result, not the filtered result.
+                            if ( ! empty( $local_ips ) )
+                                set_site_transient( $transient_key, $local_ips, 60 * 60 * 48 );
                         }
-                    
-                    $site_domain_parsed =   parse_url( home_url() );
-                    if ( $site_domain_parsed !==    FALSE   &&  function_exists('gethostbyname')    &&  function_exists('ip2long') )
+
+                    // Normalize the cached value.
+                    if ( ! is_array( $local_ips ) )
                         {
-                            $site_domain_is_ip  =   ip2long( $site_domain_parsed['host'] )  === FALSE   ?   FALSE   :   TRUE;
-                            $local_ip   =   gethostbyname( $site_domain_parsed['host'] );
-                            
-                            if  ( $site_domain_is_ip    === FALSE  &&   $local_ip  ==  $site_domain_parsed['host'] )
-                                $local_ip   =   FALSE;
-                            
+                            if ( $local_ips === FALSE || $local_ips === NULL || $local_ips === '' )
+                                $local_ips = array();
+                            else
+                                $local_ips = array( $local_ips );
                         }
-                    
-                    $local_ip   =   apply_filters( 'wph/components/block_wp_cron_php/local_ips', $local_ip );
-                    
-                    set_site_transient( 'wphide-local-ip', $local_ip, 60 * 60 * 48 );
-                    
-                    return $local_ip;
+
+                    // Apply the filter consistently to fresh and cached results.
+                    $local_ips = apply_filters( 'wph/components/block_wp_cron_php/local_ips',  $local_ips );
+
+                    // Normalize the filter output.
+                    if ( ! is_array( $local_ips ) )
+                        {
+                            if ( $local_ips === FALSE || $local_ips === NULL || $local_ips === '' )
+                                $local_ips = array();
+                            else
+                                $local_ips = array( $local_ips );
+                        }
+
+                    // Keep only valid IP addresses.
+                    $valid_local_ips = array();
+
+                    foreach ( $local_ips as $local_ip )
+                        {
+                            if ( ! is_string( $local_ip ) )
+                                continue;
+
+                            $local_ip = trim( $local_ip );
+
+                            if (
+                                $local_ip !== '' &&
+                                filter_var( $local_ip, FILTER_VALIDATE_IP ) !== FALSE
+                            )
+                                $valid_local_ips[] = $local_ip;
+                        }
+
+                    $local_ips = array_values( array_unique( $valid_local_ips ) );
+
+                    return ! empty( $local_ips ) ? $local_ips : FALSE;
                 }
                 
         }

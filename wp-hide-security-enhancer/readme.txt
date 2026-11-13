@@ -4,7 +4,7 @@ Donate link: https://www.nsp-code.com/
 Tags: hide, security, headers, login, 2fa
 Requires at least: 2.8
 Tested up to: 7.1.4
-Stable tag: 2.9.5
+Stable tag: 2.9.5.1
 License: GPLv2 or later
 
 Protect your website by concealing vulnerable WordPress traces, plugins, themes, login/admin url. 2FA, Captcha, Firewall, Security Headers etc.
@@ -464,6 +464,9 @@ We’re continuously improving WP Hide! If there’s a feature you need—whethe
 2. Sample front html code.
 
 == Changelog ==  
+
+= 2.9.5.1 =
+* Fix: Update the domain_get_ip method to avoid returning fatal error. 
 
 = 2.9.5 =
 * Ensure the **Emulate CMS** option is applied only to HTML content, excluding REST API, AJAX, and other non-HTML responses.

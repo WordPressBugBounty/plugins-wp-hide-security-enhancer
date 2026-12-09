@@ -7,53 +7,37 @@
       
             function load_components()
                 {
-                    
-                    //add components
-                    include(WPH_PATH . "/modules/components/general-core.php");
-                    $this->components[]  =   new WPH_module_general_core();
-                    
-                    include(WPH_PATH . "/modules/components/general-meta.php");
-                    $this->components[]  =   new WPH_module_general_meta();
-                    
-                    include(WPH_PATH . "/modules/components/general-block-detectors.php");
-                    $this->components[]  =   new WPH_module_general_block_detectors();                    
-                    
-                    include(WPH_PATH . "/modules/components/general-emulate.php");
-                    $this->components[]  =   new WPH_module_general_emulate();
-                    
-                    include(WPH_PATH . "/modules/components/general-admin-bar.php");
-                    $this->components[]  =   new WPH_module_general_admin_bar();
-                                        
-                    include(WPH_PATH . "/modules/components/general-robots-txt.php");
-                    $this->components[]  =   new WPH_module_general_robots_txt();
-                    
-                    include(WPH_PATH . "/modules/components/general-wpemoji.php");
-                    $this->components[]  =   new WPH_module_general_wpemoji();
-                    
-                    include(WPH_PATH . "/modules/components/general-styles.php");
-                    $this->components[]  =   new WPH_module_general_styles();
-                    
-                    include(WPH_PATH . "/modules/components/general-scripts.php");
-                    $this->components[]  =   new WPH_module_general_scripts();
-                    
-                    include(WPH_PATH . "/modules/components/general-feed.php");
-                    $this->components[]  =   new WPH_module_general_feed();
-                    
-                    include(WPH_PATH . "/modules/components/general-oembed.php");
-                    $this->components[]  =   new WPH_module_general_oembed();
-                    
-                    include(WPH_PATH . "/modules/components/general-headers.php");
-                    $this->components[]  =   new WPH_module_general_headers();
-                    
-                    include(WPH_PATH . "/modules/components/general-html.php");
-                    $this->components[]  =   new WPH_module_general_html();
-                    
-                    include(WPH_PATH . "/modules/components/general-user-interactions.php");
-                    $this->components[]  =   new WPH_module_general_user_interactions();
-                    
-                    //action available for mu-plugins
-                    do_action('wp-hide/module_load_components', $this);
-                    
+                    // Available components
+                    $components = array(
+                        'general-core'               => 'WPH_module_general_core',
+                        'general-meta'               => 'WPH_module_general_meta',
+                        'general-block-detectors'    => 'WPH_module_general_block_detectors',
+                        'general-emulate'            => 'WPH_module_general_emulate',
+                        'general-admin-bar'          => 'WPH_module_general_admin_bar',
+                        'general-robots-txt'         => 'WPH_module_general_robots_txt',
+                        'general-wpemoji'            => 'WPH_module_general_wpemoji',
+                        'general-styles'             => 'WPH_module_general_styles',
+                        'general-scripts'            => 'WPH_module_general_scripts',
+                        'general-feed'               => 'WPH_module_general_feed',
+                        'general-oembed'             => 'WPH_module_general_oembed',
+                        'general-headers'            => 'WPH_module_general_headers',
+                        'general-html'               => 'WPH_module_general_html',
+                        'general-user-interactions'  => 'WPH_module_general_user_interactions'
+                    );
+
+                    foreach ( $components as $component_id => $component_class )
+                        {
+                            // Allow selective component loading
+                            if ( ! apply_filters( 'wp-hide/module_load_component', TRUE, $component_id, $component_class, $this ) )
+                                continue;
+
+                            include WPH_PATH . "/modules/components/{$component_id}.php";
+
+                            $this->components[] = new $component_class();
+                        }
+
+                    // Action available for mu-plugins
+                    do_action( 'wp-hide/module_load_components', $this );
                 }
             
             function use_tabs()

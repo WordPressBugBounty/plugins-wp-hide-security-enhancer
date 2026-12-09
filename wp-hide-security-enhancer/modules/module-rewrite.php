@@ -7,51 +7,36 @@
                 
             function load_components()
                 {
-                    
-                    //add components
-                    include(WPH_PATH . "/modules/components/rewrite-default.php");
-                    $this->components[]  =   new WPH_module_rewrite_default();
-                    
-                    include(WPH_PATH . "/modules/components/rewrite-wp_content_path.php");
-                    $this->components[]  =   new WPH_module_rewrite_wp_content_path();
-                    
-                    include(WPH_PATH . "/modules/components/rewrite-new_include_path.php");
-                    $this->components[]  =   new WPH_module_rewrite_new_include_path();
-                    
-                    include(WPH_PATH . "/modules/components/rewrite-new_theme_path.php");
-                    $this->components[]  =   new WPH_module_rewrite_new_theme_path();
-                    
-                    include(WPH_PATH . "/modules/components/rewrite-new_plugin_path.php");
-                    $this->components[]  =   new WPH_module_rewrite_new_plugin_path();
-                    
-                    include(WPH_PATH . "/modules/components/rewrite-new_upload_path.php");
-                    $this->components[]  =   new WPH_module_rewrite_new_upload_path();
-                    
-                    include(WPH_PATH . "/modules/components/rewrite-comments.php");
-                    $this->components[]  =   new WPH_module_rewrite_comments();
-                    
-                    include(WPH_PATH . "/modules/components/rewrite-author.php");
-                    $this->components[]  =   new WPH_module_rewrite_author();
-                    
-                    include(WPH_PATH . "/modules/components/rewrite-search.php");
-                    $this->components[]  =   new WPH_module_rewrite_search();
-                     
-                    include(WPH_PATH . "/modules/components/rewrite-new_xml-rpc-path.php");
-                    $this->components[]  =   new WPH_module_rewrite_new_xml_rpc_path();
-                    
-                    include(WPH_PATH . "/modules/components/rewrite-json-rest.php");
-                    $this->components[]  =   new WPH_module_rewrite_json_rest();
-                    
-                    
-                    include(WPH_PATH . "/modules/components/rewrite-root-files.php");
-                    $this->components[]  =   new WPH_module_rewrite_root_files();
-                    
-                    include(WPH_PATH . "/modules/components/rewrite-slash.php");
-                    $this->components[]  =   new WPH_module_rewrite_slash();  
-                    
-                    
-                    //action available for mu-plugins
-                    do_action('wp-hide/module_load_components', $this);
+                    // Available components
+                    $components = array(
+                        'rewrite-default'            => 'WPH_module_rewrite_default',
+                        'rewrite-wp_content_path'    => 'WPH_module_rewrite_wp_content_path',
+                        'rewrite-new_include_path'   => 'WPH_module_rewrite_new_include_path',
+                        'rewrite-new_theme_path'     => 'WPH_module_rewrite_new_theme_path',
+                        'rewrite-new_plugin_path'    => 'WPH_module_rewrite_new_plugin_path',
+                        'rewrite-new_upload_path'    => 'WPH_module_rewrite_new_upload_path',
+                        'rewrite-comments'           => 'WPH_module_rewrite_comments',
+                        'rewrite-author'             => 'WPH_module_rewrite_author',
+                        'rewrite-search'             => 'WPH_module_rewrite_search',
+                        'rewrite-new_xml-rpc-path'   => 'WPH_module_rewrite_new_xml_rpc_path',
+                        'rewrite-json-rest'          => 'WPH_module_rewrite_json_rest',
+                        'rewrite-root-files'         => 'WPH_module_rewrite_root_files',
+                        'rewrite-slash'              => 'WPH_module_rewrite_slash'
+                    );
+
+                    foreach ( $components as $component_id => $component_class )
+                    {
+                        // Allow selective component loading
+                        if ( ! apply_filters( 'wp-hide/module_load_component', TRUE, $component_id, $component_class, $this ) )
+                            continue;
+
+                        include WPH_PATH . "/modules/components/{$component_id}.php";
+
+                        $this->components[] = new $component_class();
+                    }
+
+                    // Action available for mu-plugins
+                    do_action( 'wp-hide/module_load_components', $this );
                     
                 }
             

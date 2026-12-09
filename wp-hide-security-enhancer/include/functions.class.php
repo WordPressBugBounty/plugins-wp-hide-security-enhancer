@@ -2363,11 +2363,12 @@
                     
                     $recovery_code  =   substr( md5(wp_rand(1,9999) . microtime()), 0, 10 );
                     
-                    $settings['recovery_code']  =   $recovery_code;
-                    
-                    $this->update_settings($settings);
-                    
-                    //send the link to admin
+                    $settings['recovery_code'] = $recovery_code;
+
+                    $this->update_settings( $settings );
+                    $this->wph->settings = $settings;
+
+                    // Send the link to admin.
                     $this->send_recovery_email();
                     
                     return $recovery_code;

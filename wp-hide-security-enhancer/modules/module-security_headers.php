@@ -7,41 +7,34 @@
       
             function load_components()
                 {
-                    
-                    //add components
-                    include( WPH_PATH . "modules/components/security-check_headers.php");
-                    $this->components[]  =   new WPH_module_general_security_check_headers();
-                    
-                    include( WPH_PATH . "modules/components/security-header-cross-origin-embedder-policy.php");
-                    $this->components[]  =   new WPH_module_general_security_header_cross_origin_embedder_policy();
-                    
-                    include( WPH_PATH . "modules/components/security-header-cross-origin-opener-policy.php");
-                    $this->components[]  =   new WPH_module_general_security_header_cross_origin_opener_policy();
-                    
-                    include( WPH_PATH . "modules/components/security-header-cross-origin-resource-policy.php");
-                    $this->components[]  =   new WPH_module_general_security_header_cross_origin_resource_policy();
-                    
-                    include( WPH_PATH . "modules/components/security-header-referrer-policy.php");
-                    $this->components[]  =   new WPH_module_general_security_header_referrer_policy();
-                    
-                    include( WPH_PATH . "modules/components/security-header-x-content-type-options.php");
-                    $this->components[]  =   new WPH_module_general_security_header_x_content_type_options();
-                    
-                    include( WPH_PATH . "modules/components/security-header-x-download-options.php");
-                    $this->components[]  =   new WPH_module_general_security_header_x_download_options();
-                    
-                    include( WPH_PATH . "modules/components/security-header-x-frame-options.php");
-                    $this->components[]  =   new WPH_module_general_security_header_x_frame_options();
-                    
-                    include( WPH_PATH . "modules/components/security-header-x-permitted-cross-domain-policies.php");
-                    $this->components[]  =   new WPH_module_general_security_header_x_permitted_cross_domain_policies();
-                    
-                    include( WPH_PATH . "modules/components/security-header-x-xss-protection.php");
-                    $this->components[]  =   new WPH_module_general_security_header_x_xss_protection(); 
-                            
-                    //action available for mu-plugins
-                    do_action('wp-hide/module_load_components', $this);
-                    
+                    // Available components
+                    $components = array(
+                        'security-check_headers'                            => 'WPH_module_general_security_check_headers',
+                        'security-header-cross-origin-embedder-policy'      => 'WPH_module_general_security_header_cross_origin_embedder_policy',
+                        'security-header-cross-origin-opener-policy'        => 'WPH_module_general_security_header_cross_origin_opener_policy',
+                        'security-header-cross-origin-resource-policy'      => 'WPH_module_general_security_header_cross_origin_resource_policy',
+                        'security-header-referrer-policy'                   => 'WPH_module_general_security_header_referrer_policy',
+                        'security-header-x-content-type-options'            => 'WPH_module_general_security_header_x_content_type_options',
+                        'security-header-x-download-options'                => 'WPH_module_general_security_header_x_download_options',
+                        'security-header-x-frame-options'                   => 'WPH_module_general_security_header_x_frame_options',
+                        'security-header-x-permitted-cross-domain-policies' => 'WPH_module_general_security_header_x_permitted_cross_domain_policies',
+                        'security-header-x-xss-protection'                  => 'WPH_module_general_security_header_x_xss_protection'
+                    );
+
+                    foreach ( $components as $component_id => $component_class )
+                    {
+                        // Allow selective component loading
+                        if ( ! apply_filters( 'wp-hide/module_load_component', TRUE, $component_id, $component_class, $this ) )
+                            continue;
+
+                        include WPH_PATH . "/modules/components/{$component_id}.php";
+
+                        $this->components[] = new $component_class();
+                    }
+
+                    // Action available for mu-plugins
+                    do_action( 'wp-hide/module_load_components', $this );
+                                        
                 }
             
             function use_tabs()

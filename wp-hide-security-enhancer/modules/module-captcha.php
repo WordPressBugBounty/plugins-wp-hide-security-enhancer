@@ -7,13 +7,23 @@
       
             function load_components()
                 {
-                    
-                    //add components                    
-                    include(WPH_PATH . "/modules/components/login_captcha.php");
-                    $this->components[]  =   new WPH_module_login_captcha();
-     
-                    
-                    //action available for mu-plugins
+                    // Available components
+                    $components = array(
+                        'login_captcha' => 'WPH_module_login_captcha'
+                    );
+
+                    foreach ( $components as $component_id => $component_class )
+                        {
+                            // Allow selective component loading
+                            if ( ! apply_filters( 'wp-hide/module_load_component', TRUE, $component_id, $component_class, $this ) )
+                                continue;
+
+                            include WPH_PATH . "/modules/components/{$component_id}.php";
+
+                            $this->components[] = new $component_class();
+                        }
+
+                    // Action available for mu-plugins
                     do_action('wp-hide/module_load_components', $this);
                     
                 }

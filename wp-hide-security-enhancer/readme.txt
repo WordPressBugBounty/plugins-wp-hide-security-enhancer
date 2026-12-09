@@ -3,8 +3,8 @@ Contributors: nsp-code, tdgu
 Donate link: https://www.nsp-code.com/
 Tags: hide, security, headers, login, 2fa
 Requires at least: 2.8
-Tested up to: 7.1.4
-Stable tag: 2.9.5.1
+Tested up to: 7.2
+Stable tag: 2.9.5.4
 License: GPLv2 or later
 
 Protect your website by concealing vulnerable WordPress traces, plugins, themes, login/admin url. 2FA, Captcha, Firewall, Security Headers etc.
@@ -463,7 +463,15 @@ We’re continuously improving WP Hide! If there’s a feature you need—whethe
 1. Admin Interface.
 2. Sample front html code.
 
-== Changelog ==  
+== Changelog ==
+
+= 2.9.5.4 =
+* New filter wp-hide/module_load_component which controls whether an individual WP Hide component should be loaded https://wp-hide.com/documentation/wp-hide-module_load_component/
+* Fixed domain_get_ip() the $local_ips is now an array of IPs; If false, determine the $local_ips and save into a transient.
+* Fixed WPML directory-language compatibility for custom login URLs, including login links, redirects, output replacements, and 2FA requests.
+* Preserved correct custom login behavior for WPML domain-per-language configurations.
+* Fixed a recovery-code initialization recursion that could cause WP-CLI memory exhaustion after activation on sites without existing WP Hide settings.  
+* WordPress 7.2 compatibility check and tag update. 
 
 = 2.9.5.1 =
 * Fix: Update the domain_get_ip method to avoid returning fatal error. 

@@ -7,14 +7,24 @@
       
             function load_components()
                 {
-                    //add components                    
-                    include(WPH_PATH . "/modules/components/admin-login_php.php");
-                    $this->components[]  =   new WPH_module_admin_login_php();
-                    
-                    include(WPH_PATH . "/modules/components/admin-admin_url.php");
-                    $this->components[]  =   new WPH_module_admin_admin_url();
-                    
-                    //action available for mu-plugins
+                    // Available components
+                    $components = array(
+                        'admin-login_php'  => 'WPH_module_admin_login_php',
+                        'admin-admin_url'  => 'WPH_module_admin_admin_url'
+                    );
+
+                    foreach ( $components as $component_id => $component_class )
+                        {
+                            // Allow selective component loading
+                            if ( ! apply_filters( 'wp-hide/module_load_component', TRUE, $component_id, $component_class, $this ) )
+                                continue;
+
+                            include WPH_PATH . "/modules/components/{$component_id}.php";
+
+                            $this->components[] = new $component_class();
+                        }
+
+                    // Action available for mu-plugins
                     do_action('wp-hide/module_load_components', $this);
                     
                 }

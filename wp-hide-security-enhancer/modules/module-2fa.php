@@ -7,24 +7,36 @@
       
             function load_components()
                 {   
-                    //add components                    
-                    include(WPH_PATH . "/modules/components/login_2fa_defaults.php");
-                    $this->components[]  =   new WPH_module_component_login_2fa_defaults();
-                    
-                    include(WPH_PATH . "/modules/components/login_2fa_email.php");
-                    $this->components[]  =   new WPH_module_component_login_2fa_email();
-                    
-                    include(WPH_PATH . "/modules/components/login_2fa_app.php");
-                    $this->components[]  =   new WPH_module_component_login_2fa_app();
-                    
-                    include(WPH_PATH . "/modules/components/login_2fa_recovery_codes.php");
-                    $this->components[]  =   new WPH_module_component_login_2fa_recovery_codes();
-     
-                    //Load the default 2fa code
-                    include(WPH_PATH . "/modules/components/login_2fa.php");
-                    $this->wph->_2fa    =   new WPH_module_component_login_2fa();
-                    
-                    //action available for mu-plugins
+                    // Available components
+                    $components = array(
+                        'login_2fa_defaults'        => 'WPH_module_component_login_2fa_defaults',
+                        'login_2fa_email'           => 'WPH_module_component_login_2fa_email',
+                        'login_2fa_app'             => 'WPH_module_component_login_2fa_app',
+                        'login_2fa_recovery_codes'  => 'WPH_module_component_login_2fa_recovery_codes'
+                    );
+
+                    foreach ( $components as $component_id => $component_class )
+                        {
+                            // Allow selective component loading
+                            if ( ! apply_filters( 'wp-hide/module_load_component', TRUE, $component_id, $component_class, $this ) )
+                                continue;
+
+                            include WPH_PATH . "/modules/components/{$component_id}.php";
+
+                            $this->components[] = new $component_class();
+                        }
+
+                    // Load the default 2FA code (stored separately from $this->components)
+                    $component_id      =   'login_2fa';
+                    $component_class   =   'WPH_module_component_login_2fa';
+
+                    if ( apply_filters( 'wp-hide/module_load_component', TRUE, $component_id, $component_class, $this ) )
+                        {
+                            include WPH_PATH . "/modules/components/{$component_id}.php";
+                            $this->wph->_2fa = new $component_class();
+                        }
+
+                    // Action available for mu-plugins
                     do_action('wp-hide/module_load_components', $this);
                     
                 }

@@ -177,8 +177,7 @@
                     add_filter('site_url',              array(  $this,'site_url'), 999, 3 ); 
   
                     //add replacement
-                    $this->wph->functions->add_replacement( trailingslashit(    site_url()  ) .  'wp-login.php',  trailingslashit(    home_url()  ) .  $saved_field_data );
-                     
+                    $this->wph->functions->add_replacement( trailingslashit( site_url() ) . 'wp-login.php', $this->get_new_login_url() );
                 }
                 
             
@@ -264,32 +263,59 @@
                                 }
                         }
                     
-                    $parse_login_url        =   parse_url ( $login_url );
-                    $new_wp_login_php       =   $this->wph->functions->get_module_item_setting('new_wp_login_php');
-                    
-                    //avoid looping
+                    $parse_login_url = parse_url( $login_url );
+
+                    // Avoid looping.
                     static $wph_home_url;
-                    if ( is_null ( $wph_home_url ) )
-                        $wph_home_url   =   home_url( $new_wp_login_php, 'login' );
-                    
-                    $login_url          =   $wph_home_url;
-                    
-                    if ( isset ( $parse_login_url['query'] )    &&   ! empty ( $parse_login_url['query'] ) )
-                        $login_url .=   '?' .   $parse_login_url['query'];
+                    if ( is_null( $wph_home_url ) )
+                        $wph_home_url = $this->get_new_login_url( 'login' );
+
+                    if ( empty( $wph_home_url ) )
+                        return $login_url;
+
+                    $login_url = $wph_home_url;
+
+                    if ( isset( $parse_login_url['query'] ) && ! empty( $parse_login_url['query'] ) )
+                        $login_url .= '?' . $parse_login_url['query'];
                     
                     return $login_url;   
                 }
                 
+            function get_new_login_url( $scheme = 'login' )
+                {
+                    $new_wp_login_php = $this->wph->functions->get_module_item_setting( 'new_wp_login_php' );
+                    if ( empty( $new_wp_login_php ) )
+                        return '';
+
+                    $home_url = home_url( '', $scheme );
+                    $home_url = apply_filters( 'wp-hide/new_login_url/home_url', $home_url, $scheme );
+
+                    return trailingslashit( $home_url ) . ltrim( $new_wp_login_php, '/' );
+                }
+                
+                
             function site_url( $url, $path, $scheme )
                 {
-                    if ( ! in_array ( $scheme, array ( 'login', 'login_post' ) ) )
+                    if ( ! in_array( $scheme, array( 'login', 'login_post' ) ) )
                         return $url;
-                    
-                    $new_wp_login_php       =   $this->wph->functions->get_module_item_setting('new_wp_login_php');
-                    
-                    if ( ! empty ( $new_wp_login_php ) )
-                        $url    =   str_replace ( 'wp-login.php', $new_wp_login_php, $url );
-                        
+
+                    if ( strpos( $url, 'wp-login.php' ) === FALSE )
+                        return $url;
+
+                    $parsed_url   = parse_url( $url );
+                    $new_login_url = $this->get_new_login_url( $scheme );
+
+                    if ( empty( $new_login_url ) )
+                        return $url;
+
+                    $url = $new_login_url;
+
+                    if ( isset( $parsed_url['query'] ) && ! empty( $parsed_url['query'] ) )
+                        $url .= '?' . $parsed_url['query'];
+
+                    if ( isset( $parsed_url['fragment'] ) && ! empty( $parsed_url['fragment'] ) )
+                        $url .= '#' . $parsed_url['fragment'];
+
                     return $url;
                 }
                 

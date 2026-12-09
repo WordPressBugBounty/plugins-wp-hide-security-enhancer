@@ -7,13 +7,23 @@
       
             function load_components()
                 {
-                    
-                    //add components
-                    include(WPH_PATH . "/modules/components/cdn-setup.php");
-                    $this->components[]  =   new WPH_module_cdn_setup();
+                    // Available components
+                    $components = array(
+                        'cdn-setup' => 'WPH_module_cdn_setup'
+                    );
 
-                    
-                    //action available for mu-plugins
+                    foreach ( $components as $component_id => $component_class )
+                        {
+                            // Allow selective component loading
+                            if ( ! apply_filters( 'wp-hide/module_load_component', TRUE, $component_id, $component_class, $this ) )
+                                continue;
+
+                            include WPH_PATH . "/modules/components/{$component_id}.php";
+
+                            $this->components[] = new $component_class();
+                        }
+
+                    // Action available for mu-plugins
                     do_action('wp-hide/module_load_components', $this);
                     
                 }

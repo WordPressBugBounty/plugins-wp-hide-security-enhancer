@@ -4,7 +4,7 @@ Donate link: https://www.nsp-code.com/
 Tags: hide, security, headers, login, 2fa
 Requires at least: 2.8
 Tested up to: 7.2
-Stable tag: 2.9.5.4
+Stable tag: 2.9.7
 License: GPLv2 or later
 
 Protect your website by concealing vulnerable WordPress traces, plugins, themes, login/admin url. 2FA, Captcha, Firewall, Security Headers etc.
@@ -464,6 +464,14 @@ We’re continuously improving WP Hide! If there’s a feature you need—whethe
 2. Sample front html code.
 
 == Changelog ==
+
+= 2.9.7 =
+* Security: Hardened the 2FA “Setup Later” flow. Pending setup steps are preserved across 2FA methods, another available method is used when possible, and setup-later password-only logins are recorded in the activity log as warnings.
+* Security: Blocked XML-RPC authentication with an account password for users protected by 2FA. Application passwords remain available for API access.
+* Security: Fixed a Google reCAPTCHA bypass on wp-login.php caused by the `woocommerce-login-nonce` field. The WooCommerce skip now applies only after WooCommerce has validated the captcha.
+* Fixed a 2FA authentication bypass involving the "Setup Later" option when setup enforcement is disabled.
+* Improved multi-provider 2FA security to prevent unauthorized enrollment of additional authentication methods before verification of an existing configured method when setup enforcement is enabled.
+* Hardened Authenticator App and Recovery Codes setup flows to ensure proper authorization and verification before completing login.
 
 = 2.9.5.4 =
 * New filter wp-hide/module_load_component which controls whether an individual WP Hide component should be loaded https://wp-hide.com/documentation/wp-hide-module_load_component/

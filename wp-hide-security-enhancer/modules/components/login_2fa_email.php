@@ -298,7 +298,7 @@
                     if ( empty( $_REQUEST[ $field ] ) )
                         return new WP_Error( 'error', __( 'ERROR: Invalid inpput code.', 'wp-hide-security-enhancer' ));
 
-                    $code = isset ( $_REQUEST[ $field ] ) ? preg_replace( '/0-9/' , "",       sanitize_text_field( wp_unslash ( $_REQUEST[ $field ] ) ) ) :   '';
+                    $code = isset ( $_REQUEST[ $field ] ) ? preg_replace( '/[^0-9]/' , "",       sanitize_text_field( wp_unslash ( $_REQUEST[ $field ] ) ) ) :   '';
                           
                     if ( ! isset( $user->ID ) || ! $code )
                         return new WP_Error( 'error', __( 'ERROR: Invalid user or empty code.', 'wp-hide-security-enhancer' ));

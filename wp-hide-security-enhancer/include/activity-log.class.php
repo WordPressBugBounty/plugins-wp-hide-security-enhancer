@@ -29,6 +29,7 @@
                     add_action( 'wp_login_failed',                  array( $this, 'log_login_failed' ), 10, 2 );
                     add_action( 'wp-hide/2fa/failed',               array( $this, 'log_two_factor_failure' ), 10, 3 );
                     add_action( 'wp-hide/2fa/user_authenticated',   array( $this, 'log_two_factor_success' ), 10, 2 );
+                    add_action( 'wp-hide/2fa/setup_later_bypass',   array( $this, 'log_two_factor_setup_later_bypass' ), 10, 2 );
                     add_action( 'wph/settings_changed',             array( $this, 'log_settings_changed' ), 20, 2 );
                     add_action( 'wph_activity_log_purge',           array( $this, 'purge_expired' ) );
                 }
@@ -106,12 +107,13 @@
             function get_event_labels()
                 {
                     return array(
-                                'login_success'      => __( 'Successful login', 'wp-hide-security-enhancer' ),
-                                'login_failed'       => __( 'Failed login', 'wp-hide-security-enhancer' ),
-                                'two_factor_success' => __( 'Two-factor authentication completed', 'wp-hide-security-enhancer' ),
-                                'two_factor_failed'  => __( 'Two-factor authentication failed', 'wp-hide-security-enhancer' ),
-                                'blocked_request'    => __( 'Blocked WP Hide request', 'wp-hide-security-enhancer' ),
-                                'settings_changed'   => __( 'WP Hide settings changed', 'wp-hide-security-enhancer' )
+                                'login_success'             => __( 'Successful login', 'wp-hide-security-enhancer' ),
+                                'login_failed'              => __( 'Failed login', 'wp-hide-security-enhancer' ),
+                                'two_factor_success'        => __( 'Two-factor authentication completed', 'wp-hide-security-enhancer' ),
+                                'two_factor_failed'         => __( 'Two-factor authentication failed', 'wp-hide-security-enhancer' ),
+                                'two_factor_setup_later'    => __( 'Two-factor setup postponed (password-only login)', 'wp-hide-security-enhancer' ),
+                                'blocked_request'           => __( 'Blocked WP Hide request', 'wp-hide-security-enhancer' ),
+                                'settings_changed'          => __( 'WP Hide settings changed', 'wp-hide-security-enhancer' )
                             );
                 }
 
@@ -239,6 +241,12 @@
                 {
                     $user = get_userdata( $user_id );
                     $this->log( 'two_factor_success', 'info', array( 'user_id' => $user_id, 'username' => $user ? $user->user_login : '', 'details' => array( 'method' => sanitize_key( $method ) ) ) );
+                }
+                
+            function log_two_factor_setup_later_bypass( $user_id, $method )
+                {
+                    $user = get_userdata( $user_id );
+                    $this->log( 'two_factor_setup_later', 'warning', array( 'user_id' => $user_id, 'username' => $user ? $user->user_login : '', 'details' => array( 'method' => sanitize_key( $method ) ) ) );
                 }
 
             function log_settings_changed( $screen_slug = NULL, $tab_slug = NULL )

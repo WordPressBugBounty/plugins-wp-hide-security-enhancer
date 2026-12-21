@@ -97,104 +97,118 @@
                 {
                     return __( 'Use a pre-saved recovery code', 'wp-hide-security-enhancer' );
                 }
-                
-                
-            function login_page_HTML( $user, $args  )
+            function login_page_HTML( $user, $args )
                 {
-                        
-                    if ( ( $this->user_2fa_require_setup( )  &&  ! $this->user_2fa_option_setup_completed ( $user->ID ) )  ||   $this->get_available_codes( $user->ID ) === FALSE )
+                    $setup_completed = $this->user_2fa_option_setup_completed( $user->ID );
+                    $available_codes = $this->get_available_codes( $user->ID );
+                    $allow_setup = ! empty ( $args['allow_setup'] );
+                    $continue_required = (
+                                                ! empty ( $args['setup_continue_required'] ) &&
+                                                $args['setup_continue_required'] === '2fa_recovery_codes'
+                                            );
+
+                    // Codes are generated only during an authorized POST setup action.
+                    if (
+                        ! $setup_completed &&
+                        $allow_setup &&
+                        isset ( $_SERVER['REQUEST_METHOD'] ) &&
+                        strtoupper( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) === 'POST' &&
+                        isset ( $_POST['2fa_generate_list'] )
+                    )
                         {
-                                                                                    
-                                if ( isset( $user->ID ) && isset( $_REQUEST[ '2fa_generate_list' ] ) ) 
-                                    {
-                                        ?>
-                                        <p class="_2fa-info"><?php esc_html_e( 'The setup process generated 10 Recovery Codes, which serve as a secure backup method to access your dashboard. Each code can only be used once.', 'wp-hide-security-enhancer' ); ?></p>
-                                        <?php
-                                        
-                                        $recovery_codes =   $this->generate_recovery_codes( $user->ID );
-                                        ?>
-                                        <pre id="recovery-code-list" class="recovery-code-list" onclick="selectAndCopyText();"><?php
-                                        
-                                        foreach ( $recovery_codes   as  $recovery_code )
-                                            echo '<p>' . esc_attr ( $recovery_code ) . '</p>';
-                                        
-                                        ?></pre>
-                                        
-                                        <p class="_2fa-info"><?php esc_html_e( 'Be sure to store these codes in a safe location to prevent loss or unauthorized access.', 'wp-hide-security-enhancer' ); ?></p>
-                                        <p>&nbsp;</p>
-                                        <p>
-                                            <?php
-                                                
-                                                $_2fa_require_setup             =   $this->wph->functions->get_module_item_setting('2fa_require_setup');
-                                                $other_2fa_option_require_setup =   $this->wph->_2fa->_2fa_get_first_option_require_setup( $user->ID, array ( '2fa_recovery_codes' ) );
-                                                if ( $_2fa_require_setup    ==  'yes'   &&  $other_2fa_option_require_setup    !== FALSE )
-                                                    {
-                                                        $link_args = array(
-                                                                            'action'        =>  'validate_2fa',
-                                                                            '2fa_user_id'   =>  $user->ID,
-                                                                            '2fa_nonce'     =>  $args['2fa_nonce'],
-                                                                            '2fa_id'        =>  $other_2fa_option_require_setup,
-                                                                            'redirect_to'   =>  $args['redirect_to']
-                                                                        );
-                                                        $continue_url   =   WPH_module_component_login_2fa::login_url( $link_args );
-                                                    }
-                                                    else
-                                                    {
-                                                        reset ( $this->wph->_2fa->active_2fa_options );
-                                                        $use_2fa_id     =   key ( $this->wph->_2fa->active_2fa_options );
-                                                        
-                                                        //redirect to first available
-                                                        $link_args = array(
-                                                                            'action'        =>  'validate_2fa',
-                                                                            '2fa_user_id'   =>  $user->ID,
-                                                                            '2fa_nonce'     =>  $args['2fa_nonce'],
-                                                                            '2fa_id'        =>  $use_2fa_id,
-                                                                            'redirect_to'   =>  $args['redirect_to']
-                                                                        );
-                                                        $continue_url   =   WPH_module_component_login_2fa::login_url( $link_args );
-                                                    }
-                                                
-                                            ?>
-                                            <a class="button" name="2fa_generate_list" href="<?php echo esc_url( $continue_url ) ?>"><?php esc_attr_e( 'Continue', 'wp-hide-security-enhancer' ); ?></a>
-                                        </p>
-                                        
-                                        <?php
-                                    }
-                                    else
-                                    {
-                                        ?>
-                                        <p class="_2fa-info"><b><?php esc_html_e( 'The Recovery Code setup is not yet completed.', 'wp-hide-security-enhancer' ); ?></b></p>
-                                        <p class="_2fa-info"><?php esc_html_e( 'The setup process will generate 10 Recovery Codes, which serve as a secure backup method to access your dashboard. Each code can only be used once.', 'wp-hide-security-enhancer' ); ?></p>
-                                        <p>&nbsp;</p>
-                                        <p>
-                                            <input type="submit" class="button" name="2fa_generate_list" value="<?php esc_attr_e( 'Generate Recovery Codes', 'wp-hide-security-enhancer' ); ?>" />
-                                        </p>
-                                        <?php
-                                    }
+                            $recovery_codes = $this->generate_recovery_codes( $user->ID );
+
+                            // Tie the confirmation step to the currently valid login nonce.
+                            $this->wph->_2fa->update_login_nonce_context(
+                                $user->ID,
+                                $args['2fa_nonce'],
+                                array( 'setup_continue_required' => '2fa_recovery_codes' )
+                            );
+
+                            ?>
+                            <p class="_2fa-info"><?php esc_html_e( 'The setup process generated 10 Recovery Codes, which serve as a secure backup method to access your dashboard. Each code can only be used once.', 'wp-hide-security-enhancer' ); ?></p>
+                            <pre id="recovery-code-list" class="recovery-code-list" onclick="selectAndCopyText();"><?php
+                                foreach ( $recovery_codes as $recovery_code )
+                                    echo '<p>' . esc_html( $recovery_code ) . '</p>';
+                            ?></pre>
+                            <p class="_2fa-info"><?php esc_html_e( 'Be sure to store these codes in a safe location to prevent loss or unauthorized access.', 'wp-hide-security-enhancer' ); ?></p>
+                            <p>&nbsp;</p>
+                            <p>
+                                <input type="submit" class="button button-primary" name="2fa_setup_continue" value="<?php esc_attr_e( 'Continue', 'wp-hide-security-enhancer' ); ?>" />
+                            </p>
+                            <?php
 
                             $this->HTML_dependencies();
                             return;
                         }
-                        
-                        
-                    ?>
-                        <p class="_2fa-info"><b><?php esc_html_e( 'Recovery Code', 'wp-hide-security-enhancer' ); ?></b></p>
-                        <p class="_2fa-info"><?php esc_html_e( 'Enter a recovery code from the list you saved when setup the option.', 'wp-hide-security-enhancer' ); ?>
-                            <br /><?php esc_html_e( 'Once entered, click Verify to proceed.', 'wp-hide-security-enhancer' ); ?>
-                        </p>
-                                                
-                        <p>&nbsp;</p>
-                        <p>
-                            <strong><label for="authentication_code"><?php esc_html_e( 'Verification Code:', 'wp-hide-security-enhancer' ); ?></label></strong>
-                            
-                            <input type="text" inputmode="numeric" name="2fa_recovery_code" id="authentication_code" class="input" value="" size="20" pattern="[0-9 ]*" placeholder="12345678" data-digits="8" />
-                            <input type="submit" name="submit" id="submit" class="button button-primary" value="<?php esc_html_e( 'Verify', 'wp-hide-security-enhancer' ) ?>">
-                        </p>
 
+                    // The codes have already been generated during this login flow.
+                    // Do not display a verification prompt or generate a second list.
+                    if ( $continue_required && $setup_completed && $available_codes !== FALSE )
+                        {
+                            ?>
+                            <p class="_2fa-info"><b><?php esc_html_e( 'Recovery Codes setup is complete.', 'wp-hide-security-enhancer' ); ?></b></p>
+                            <p class="_2fa-info"><?php esc_html_e( 'Store the generated codes securely. Select Continue to finish this setup step.', 'wp-hide-security-enhancer' ); ?></p>
+                            <p>
+                                <input type="submit" class="button button-primary" name="2fa_setup_continue" value="<?php esc_attr_e( 'Continue', 'wp-hide-security-enhancer' ); ?>" />
+                            </p>
+                            <?php
+
+                            $this->HTML_dependencies();
+                            return;
+                        }
+
+                    if ( ! $setup_completed )
+                        {
+                            if ( ! $allow_setup )
+                                {
+                                    ?>
+                                    <p class="_2fa-info"><b><?php esc_html_e( 'Recovery Codes setup is not authorized at this login step.', 'wp-hide-security-enhancer' ); ?></b></p>
+                                    <p class="_2fa-info"><?php esc_html_e( 'Verify an already configured 2FA method before enrolling Recovery Codes.', 'wp-hide-security-enhancer' ); ?></p>
+                                    <?php
+                                }
+                            else
+                                {
+                                    ?>
+                                    <p class="_2fa-info"><b><?php esc_html_e( 'The Recovery Code setup is not yet completed.', 'wp-hide-security-enhancer' ); ?></b></p>
+                                    <p class="_2fa-info"><?php esc_html_e( 'The setup process will generate 10 Recovery Codes, which serve as a secure backup method to access your dashboard. Each code can only be used once.', 'wp-hide-security-enhancer' ); ?></p>
+                                    <p>&nbsp;</p>
+                                    <p>
+                                        <input type="submit" class="button" name="2fa_generate_list" value="<?php esc_attr_e( 'Generate Recovery Codes', 'wp-hide-security-enhancer' ); ?>" />
+                                    </p>
+                                    <?php
+                                }
+
+                            $this->HTML_dependencies();
+                            return;
+                        }
+
+                    // Exhausted codes are not an invitation to enroll or regenerate from
+                    // the unauthenticated login page. Regeneration remains available in Profile.
+                    if ( $available_codes === FALSE )
+                        {
+                            ?>
+                            <p class="_2fa-info"><b><?php esc_html_e( 'No Recovery Codes are currently available.', 'wp-hide-security-enhancer' ); ?></b></p>
+                            <p class="_2fa-info"><?php esc_html_e( 'Use another configured 2FA method, or sign in and generate a new Recovery Codes list from your Profile.', 'wp-hide-security-enhancer' ); ?></p>
+                            <?php
+
+                            $this->HTML_dependencies();
+                            return;
+                        }
+                    ?>
+                    <p class="_2fa-info"><b><?php esc_html_e( 'Recovery Code', 'wp-hide-security-enhancer' ); ?></b></p>
+                    <p class="_2fa-info"><?php esc_html_e( 'Enter a recovery code from the list you saved when setup the option.', 'wp-hide-security-enhancer' ); ?>
+                        <br /><?php esc_html_e( 'Once entered, click Verify to proceed.', 'wp-hide-security-enhancer' ); ?>
+                    </p>
+                    <p>&nbsp;</p>
+                    <p>
+                        <strong><label for="authentication_code"><?php esc_html_e( 'Verification Code:', 'wp-hide-security-enhancer' ); ?></label></strong>
+                        <input type="text" inputmode="numeric" name="2fa_recovery_code" id="authentication_code" class="input" value="" size="20" pattern="[0-9 ]*" placeholder="12345678" data-digits="8" />
+                        <input type="submit" name="submit" id="submit" class="button button-primary" value="<?php esc_html_e( 'Verify', 'wp-hide-security-enhancer' ); ?>" />
+                    </p>
                     <?php
-                        
+
                     $this->HTML_dependencies();
-                     
                 }
                 
                 
@@ -210,28 +224,37 @@
                         #loginform .leftalign {float: left}
                         #loginform .button-primary.red {background: #ac0f0f; border-color: #9b1313;}
                         #loginform .button-primary.red:hover {background: #550808}
-                        #loginform .recovery-code-list {background-color: #f6f7f7;  padding: 10px 20px;  font-weight: bold; margin-bottom: 10px}
+                        #loginform .recovery-code-list {background-color: #f6f7f7; padding: 10px 20px; font-weight: bold; margin-bottom: 10px}
                         #loginform .aligncenter {text-align: center;}
                         #loginform #authentication_code {letter-spacing: .60em; padding-left: 20px; padding-right: 20px}
                         #loginform #authentication_code::placeholder {color:#eaeaea; font-weight: lighter;}
                     </style>
                     <script type="text/javascript">
-                        setTimeout( function(){ var auth_input;
-                                                auth_input = document.querySelector('#authentication_code');
-                                                auth_input.value = '';
-                                                auth_input.focus()}, 200);
-                    
+                        setTimeout( function() {
+                            var auth_input = document.querySelector('#authentication_code');
+
+                            if ( auth_input ) {
+                                auth_input.value = '';
+                                auth_input.focus();
+                            }
+                        }, 200);
+
                         (function() {
                             const loginForm = document.querySelector('#loginform');
                             const numericInput = document.querySelector('input#authentication_code[inputmode="numeric"]');
-         
+
+                            if ( ! loginForm || ! numericInput )
+                                return;
+
                             numericInput.addEventListener('input', function(event) {
                                 let inputValue = event.target.value.replace(/[^0-9]+/g, '').trimStart();
                                 inputValue = inputValue.slice(0, 8);
                                 event.target.value = inputValue;
                                 const cleanedValue = inputValue.replace(/ /g, '');
+
                                 if (cleanedValue.length >= 8)
                                     event.target.blur();
+
                                 if ( cleanedValue.length === 8 ) {
                                     if (typeof loginForm.requestSubmit === 'function') {
                                         loginForm.requestSubmit();
@@ -239,11 +262,13 @@
                                     }
                                 }
                             });
-                         
                         })();
 
                         function selectAndCopyText() {
                             const preElement = document.querySelector('#recovery-code-list');
+
+                            if ( ! preElement )
+                                return;
 
                             const range = document.createRange();
                             range.selectNodeContents(preElement);
@@ -252,15 +277,12 @@
                             selection.removeAllRanges();
                             selection.addRange(range);
 
-                            // Copy the selected text to the clipboard
                             try {
-                              navigator.clipboard.writeText(preElement.innerText).then(() => {
-                              }).catch(() => {
-                                document.execCommand('copy');
-                              });
+                                navigator.clipboard.writeText(preElement.innerText).catch(() => {
+                                    document.execCommand('copy');
+                                });
                             } catch (err) {}
-                          }
-                        
+                        }
                     </script>
                     <?php
                 }
@@ -274,9 +296,15 @@
             */
             function before_process_authentication( $user )
                 {
-                    if ( isset( $_REQUEST[ '2fa_generate_list' ] ) )
+                    if (
+                        isset ( $user->ID ) &&
+                        isset ( $_SERVER['REQUEST_METHOD'] ) &&
+                        strtoupper( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) === 'POST' &&
+                        isset ( $_POST['2fa_generate_list'] ) &&
+                        ! $this->user_2fa_option_setup_completed( $user->ID )
+                    )
                         return FALSE;
-                             
+
                     return TRUE;
                 }
     
@@ -295,7 +323,7 @@
                     if ( empty( $_REQUEST[ $field ] ) )
                         return new WP_Error( 'error', __( 'Error: Invalid inpput code.', 'wp-hide-security-enhancer' ));
 
-                    $code   =   preg_replace( '/0-9/' , "",       $_REQUEST[ $field ] );
+                    $code   =   preg_replace( '/[^0-9]/', '', sanitize_text_field( wp_unslash( $_REQUEST[ $field ] ) ) );
                                               
                     if ( ! isset( $user->ID ) || ! $code )
                         return new WP_Error( 'error', __( 'Error: Invalid user or empty code.', 'wp-hide-security-enhancer' ));
@@ -422,31 +450,25 @@
             * 
             * @param mixed $user
             */
-            function interface_option_html( $user ) 
+            function interface_option_html( $user )
                 {
-                    if ( $this->user_2fa_require_setup( )  &&  ! $this->user_2fa_option_setup_completed ( $user->ID )  ||   $this->get_available_codes( $user->ID ) === FALSE )
+                    if ( ! $this->user_2fa_option_setup_completed( $user->ID ) )
                         {
                             ?>
                             <p class="_2fa-info important"><b><?php esc_html_e( 'The Recovery Code setup is not yet complete.', 'wp-hide-security-enhancer' ); ?></b></p>
-                            <?php    
-                            
-                        }
-                        else
-                        {
-                    
-                            $recovery_code_list =   $this->get_available_codes( $user->ID );
-                            $count  =   0;
-                            if ( $recovery_code_list !== FALSE )
-                                $count  =   count ( $recovery_code_list );
-                            
-                            ?>
-                            <p><?php esc_html ( printf( esc_html__( 'You have %s recovery codes remaining, each of which can be used once.', 'wp-hide-security-enhancer' ), esc_attr ( $count ) ) ); ?></p>
                             <?php
                         }
-                    
+                    else
+                        {
+                            $recovery_code_list = $this->get_available_codes( $user->ID );
+                            $count = ( $recovery_code_list !== FALSE ) ? count ( $recovery_code_list ) : 0;
+                            ?>
+                            <p><?php echo esc_html( sprintf( __( 'You have %s recovery codes remaining, each of which can be used once.', 'wp-hide-security-enhancer' ), $count ) ); ?></p>
+                            <?php
+                        }
                     ?>
-                        <p><?php esc_html_e( 'To generate a new list of recovery codes, click the button below.', 'wp-hide-security-enhancer' ); ?></p>
-                        <input type="submit" name="generate_recovery_codes" id="wph_2fa_rc_regenerate" class="button action" value="<?php esc_html_e( 'Generate Recovery Codes', 'wp-hide-security-enhancer' ); ?>">
+                    <p><?php esc_html_e( 'To generate a new list of recovery codes, click the button below.', 'wp-hide-security-enhancer' ); ?></p>
+                    <input type="submit" name="generate_recovery_codes" id="wph_2fa_rc_regenerate" class="button action" value="<?php esc_attr_e( 'Generate Recovery Codes', 'wp-hide-security-enhancer' ); ?>">
                     <?php
                 }
                 

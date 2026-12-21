@@ -7,6 +7,8 @@
             var $captcha_id;
             var $wph;
             
+            var $woocommerce_captcha_verified = FALSE;
+            
             function __construct()
                 {
                     global $wph;
@@ -302,8 +304,9 @@
                     if ( ! is_object ( $user )  ||  ! isset ( $user->ID ) ) 
                         return $user;
                         
-                    // Let WooCommerce handle its own login form via woocommerce_process_login_errors
-                    if ( isset( $_POST['woocommerce-login-nonce'] ) )
+                    // Only skip the second captcha check when the WooCommerce
+                    // login handler already verified it for this request.
+                    if ( $this->woocommerce_captcha_verified )
                         return $user;
                     
                     if ( ( defined( 'REST_REQUEST' ) && REST_REQUEST )  ||  ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) )
@@ -340,6 +343,8 @@
 
                     if ( $api_response->success !== TRUE )
                         $validation_errors->add( 'g2_error', esc_html__( 'Unable to verify that you are human.', 'wp-hide-security-enhancer' ) );
+                    else
+                        $this->woocommerce_captcha_verified = TRUE;
 
                     return $validation_errors;
                 }

@@ -104,64 +104,91 @@
                 {
                     return __( 'Login Code using APP', 'wp-hide-security-enhancer' );
                 }
-     
-            function login_page_HTML( $user, $args  )
+            function login_page_HTML( $user, $args )
                 {
-                        
-                    if ( $this->user_2fa_require_setup( )  &&  ! $this->user_2fa_option_setup_completed ( $user->ID ) )
+                    $setup_required = (
+                                            $this->user_2fa_require_setup() &&
+                                            ! $this->user_2fa_option_setup_completed( $user->ID )
+                                        );
+
+                    if ( $setup_required )
                         {
-                            include_once( WPH_PATH . '/vendors/GoogleAuthenticator.php');
-                            
-                            $secret =   $this->generate_app_secret( $user->ID );
-                            
+                            if ( empty ( $args['allow_setup'] ) )
+                                {
+                                    ?>
+                                    <p class="_2fa-info"><b><?php esc_html_e( 'Authenticator App setup is required.', 'wp-hide-security-enhancer' ); ?></b></p>
+                                    <p class="_2fa-info"><?php esc_html_e( 'Verify an already configured 2FA method before enrolling this Authenticator App.', 'wp-hide-security-enhancer' ); ?></p>
+                                    <?php
+
+                                    $this->HTML_dependencies();
+                                    return;
+                                }
+
+                            include_once( WPH_PATH . '/vendors/GoogleAuthenticator.php' );
+
+                            // Keep the same pending secret across page refreshes and failed
+                            // verification attempts. Never rotate it merely by rendering HTML.
+                            $secret = $this->get_app_secret( $user->ID );
+
+                            if ( empty ( $secret ) )
+                                $secret = $this->generate_app_secret( $user->ID );
+
                             $authenticator = new PHPGangsta_GoogleAuthenticator();
-                            
+
                             $website    = site_url();
                             $title      = $user->user_login;
-                            $qrCodeUrl = $authenticator->getQRCodeGoogleUrl( $title, $secret,$website, array ( ) );
-                            
+                            $qrCodeUrl  = $authenticator->getQRCodeGoogleUrl( $title, $secret, $website, array() );
+
                             ?>
                             <p class="_2fa-info"><b><?php esc_html_e( 'The APP authentication setup is not yet complete.', 'wp-hide-security-enhancer' ); ?></b></p>
                             <p class="_2fa-info"><?php esc_html_e( 'Use any of the following authentication applications to scan the QR code above. Then, enter the verification code from the app in the Verification Code field, and click Verify to complete the process.', 'wp-hide-security-enhancer' ); ?></p>
                             <p class="_2fa_apps_icons">
-                                <a target="_blank" href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"><img src="<?php echo esc_url ( WPH_URL . "/assets/images/google-auth.png" ) ?>" /></a> <a target="_blank" href="https://play.google.com/store/apps/details?id=com.azure.authenticator"><img src="<?php echo esc_url ( WPH_URL . "/assets/images/microsoft-auth.png" ) ?>" /></a> <a target="_blank" href="https://play.google.com/store/apps/details?id=org.fedorahosted.freeotp"><img src="<?php echo esc_url ( WPH_URL . "/assets/images/freeotp-auth.png" ) ?>" /></a> <a target="_blank" href="https://play.google.com/store/apps/details?id=com.duosecurity.duomobile"><img src="<?php echo esc_url ( WPH_URL . "/assets/images/duo-auth.png" ) ?>" /></a> <a target="_blank" href="https://play.google.com/store/apps/details?id=com.authy.authy"><img src="<?php echo esc_url ( WPH_URL . "/assets/images/Twilio_Authy_icon_II.svg" ) ?>" /></a> <a target="_blank" href="https://play.google.com/store/apps/details?id=com.lastpass.authenticator"><img src="<?php echo esc_url ( WPH_URL . "/assets/images/lastpass-auth.png" ) ?>" /></a>
+                                <a target="_blank" rel="noopener noreferrer" href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"><img src="<?php echo esc_url( WPH_URL . "/assets/images/google-auth.png" ); ?>" /></a>
+                                <a target="_blank" rel="noopener noreferrer" href="https://play.google.com/store/apps/details?id=com.azure.authenticator"><img src="<?php echo esc_url( WPH_URL . "/assets/images/microsoft-auth.png" ); ?>" /></a>
+                                <a target="_blank" rel="noopener noreferrer" href="https://play.google.com/store/apps/details?id=org.fedorahosted.freeotp"><img src="<?php echo esc_url( WPH_URL . "/assets/images/freeotp-auth.png" ); ?>" /></a>
+                                <a target="_blank" rel="noopener noreferrer" href="https://play.google.com/store/apps/details?id=com.duosecurity.duomobile"><img src="<?php echo esc_url( WPH_URL . "/assets/images/duo-auth.png" ); ?>" /></a>
+                                <a target="_blank" rel="noopener noreferrer" href="https://play.google.com/store/apps/details?id=com.authy.authy"><img src="<?php echo esc_url( WPH_URL . "/assets/images/Twilio_Authy_icon_II.svg" ); ?>" /></a>
+                                <a target="_blank" rel="noopener noreferrer" href="https://play.google.com/store/apps/details?id=com.lastpass.authenticator"><img src="<?php echo esc_url( WPH_URL . "/assets/images/lastpass-auth.png" ); ?>" /></a>
                             </p>
-                            <p class="_2fa-info aligncenter"><img id="AppAuthenticator" src="<?php echo esc_attr ( $qrCodeUrl ) ?>" /></p>
-                            <p class="_2fa-info aligncenter"><code><?php echo esc_html ( $secret ) ?></code></p>
+                            <p class="_2fa-info aligncenter"><img id="AppAuthenticator" src="<?php echo esc_url( $qrCodeUrl ); ?>" /></p>
+                            <p class="_2fa-info aligncenter"><code><?php echo esc_html( $secret ); ?></code></p>
                             <p>&nbsp;</p>
                             <p>
                                 <strong><label for="authentication_code"><?php esc_html_e( 'Verification Code:', 'wp-hide-security-enhancer' ); ?></label></strong>
-                                
-                                <input type="text" inputmode="numeric" name="2fa_app_code" id="authentication_code" class="input" value="" size="20" pattern="[0-9 ]*" placeholder="12345678" data-digits="8" />
-                                <input type="submit" name="submit" id="submit" class="button button-primary" value="<?php esc_html_e( 'Verify', 'wp-hide-security-enhancer' ) ?>">
+                                <input type="text" inputmode="numeric" name="2fa_app_code" id="authentication_code" class="input" value="" size="20" pattern="[0-9 ]*" placeholder="123456" data-digits="6" />
+                                <input type="submit" name="submit" id="submit" class="button button-primary" value="<?php esc_html_e( 'Verify', 'wp-hide-security-enhancer' ); ?>" />
                             </p>
-                            
                             <style>#login {width: 400px}</style>
                             <?php
-                            
+
                             $this->HTML_dependencies();
                             return;
                         }
-                        
-                        
-                    ?>
-                        <p class="_2fa-info"><b><?php esc_html_e( 'APP security Code', 'wp-hide-security-enhancer' ); ?></b></p>
-                        <p class="_2fa-info"><?php esc_html_e( 'Open your authentication application, retrieve the verification code, and enter it into the Verification Code field.', 'wp-hide-security-enhancer' ); ?>
-                            <br /><?php esc_html_e( 'Once entered, click Verify to proceed.', 'wp-hide-security-enhancer' ); ?>
-                        </p>
-                                                
-                        <p>&nbsp;</p>
-                        <p>
-                            <strong><label for="authentication_code"><?php esc_html_e( 'Verification Code:', 'wp-hide-security-enhancer' ); ?></label></strong>
-                            
-                            <input type="text" inputmode="numeric" name="2fa_app_code" id="authentication_code" class="input" value="" size="20" pattern="[0-9 ]*" placeholder="12345678" data-digits="8" />
-                            <input type="submit" name="submit" id="submit" class="button button-primary" value="<?php esc_html_e( 'Log In', 'wp-hide-security-enhancer' ) ?>">
-                        </p>
 
+                    if ( empty ( $this->get_app_secret( $user->ID ) ) )
+                        {
+                            ?>
+                            <p class="_2fa-info"><b><?php esc_html_e( 'Authenticator App is not available.', 'wp-hide-security-enhancer' ); ?></b></p>
+                            <p class="_2fa-info"><?php esc_html_e( 'Please contact the site administrator to reset and configure this 2FA method.', 'wp-hide-security-enhancer' ); ?></p>
+                            <?php
+
+                            $this->HTML_dependencies();
+                            return;
+                        }
+                    ?>
+                    <p class="_2fa-info"><b><?php esc_html_e( 'APP security Code', 'wp-hide-security-enhancer' ); ?></b></p>
+                    <p class="_2fa-info"><?php esc_html_e( 'Open your authentication application, retrieve the verification code, and enter it into the Verification Code field.', 'wp-hide-security-enhancer' ); ?>
+                        <br /><?php esc_html_e( 'Once entered, click Verify to proceed.', 'wp-hide-security-enhancer' ); ?>
+                    </p>
+                    <p>&nbsp;</p>
+                    <p>
+                        <strong><label for="authentication_code"><?php esc_html_e( 'Verification Code:', 'wp-hide-security-enhancer' ); ?></label></strong>
+                        <input type="text" inputmode="numeric" name="2fa_app_code" id="authentication_code" class="input" value="" size="20" pattern="[0-9 ]*" placeholder="123456" data-digits="6" />
+                        <input type="submit" name="submit" id="submit" class="button button-primary" value="<?php esc_html_e( 'Log In', 'wp-hide-security-enhancer' ); ?>" />
+                    </p>
                     <?php
-                        
+
                     $this->HTML_dependencies();
-                     
                 }
                 
                 
@@ -185,30 +212,36 @@
                         #loginform #authentication_code::placeholder {color:#eaeaea; font-weight: lighter;}
                     </style>
                     <script type="text/javascript">
-                        setTimeout( function(){ var auth_input;
-                                                auth_input = document.querySelector('#authentication_code');
-                                                auth_input.value = '';
-                                                auth_input.focus()}, 200);
-                    
+                        setTimeout( function() {
+                            var auth_input = document.querySelector('#authentication_code');
+
+                            if ( auth_input ) {
+                                auth_input.value = '';
+                                auth_input.focus();
+                            }
+                        }, 200);
+
                         (function() {
                             const loginForm = document.querySelector('#loginform');
                             const numericInput = document.querySelector('input#authentication_code[inputmode="numeric"]');
-         
-                                numericInput.addEventListener('input', function(event) {
-                                    let inputValue = event.target.value.replace(/[^0-9]+/g, '').trimStart();
-                                    inputValue = inputValue.slice(0, 6);
-                                    event.target.value = inputValue;
-                                    const cleanedValue = inputValue.replace(/ /g, '');
-                                    if (cleanedValue.length >= 6)
-                                        event.target.blur();
-                                    if ( cleanedValue.length === 6 ) {
-                                        if (typeof loginForm.requestSubmit === 'function') {
-                                            loginForm.requestSubmit();
-                                            loginForm.submit.disabled = true;
-                                        }
-                                    }
-                                });
-                         
+
+                            if ( ! loginForm || ! numericInput )
+                                return;
+
+                            numericInput.addEventListener('input', function(event) {
+                                let inputValue = event.target.value.replace(/[^0-9]+/g, '').trimStart();
+                                inputValue = inputValue.slice(0, 6);
+                                event.target.value = inputValue;
+                                const cleanedValue = inputValue.replace(/ /g, '');
+
+                                if ( cleanedValue.length >= 6 )
+                                    event.target.blur();
+
+                                if ( cleanedValue.length === 6 && typeof loginForm.requestSubmit === 'function' ) {
+                                    loginForm.requestSubmit();
+                                    loginForm.submit.disabled = true;
+                                }
+                            });
                         })();
                     </script>
                     <?php
@@ -246,10 +279,10 @@
                     if ( empty( $_REQUEST[ $field ] ) )
                         return new WP_Error( 'error', __( 'ERROR: Invalid inpput code.', 'wp-hide-security-enhancer' ));
 
-                    $code   =   preg_replace( '/0-9/' , "",       wp_unslash ( $_REQUEST[ $field ] ) );
+                    $code   =   preg_replace( '/[^0-9]/', '', sanitize_text_field( wp_unslash( $_REQUEST[ $field ] ) ) );
                     $secret =   $this->get_app_secret( $user->ID );
                           
-                    if ( ! isset( $user->ID ) || ! $code )
+                    if ( ! isset( $user->ID ) || ! $code || empty ( $secret ) )
                         return new WP_Error( 'error', __( 'ERROR: Invalid user or empty code.', 'wp-hide-security-enhancer' ));
                     
                     $authenticator = new PHPGangsta_GoogleAuthenticator();
@@ -437,7 +470,7 @@
                         wp_die('Permission denied');   
                     
                     
-                    $code   =   isset ( $_POST[ 'app_code' ] )  ?   preg_replace( '/0-9/' , "",       sanitize_text_field ( wp_unslash ( $_POST[ 'app_code' ] ) ) ) :   '';
+                    $code   =   isset ( $_POST[ 'app_code' ] )  ?   preg_replace( '/[^0-9]/' , "",       sanitize_text_field ( wp_unslash ( $_POST[ 'app_code' ] ) ) ) :   '';
                     $secret =   $this->get_app_secret( $current_user->ID );
                     
                     include_once( WPH_PATH . '/vendors/GoogleAuthenticator.php');
